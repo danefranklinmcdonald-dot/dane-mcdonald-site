@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gun or Not? — Call of Duty Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-card: #141414;
+    --accent: #ff6a00;
+    --accent-dim: #b84d00;
+    --success: #22c55e;
+    --danger: #dc2626;
+    --text: #e5e5e5;
+    --muted: #6b6b6b;
+    --border: #2a2a2a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { min-height: 100vh; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Tactical grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image:
+      linear-gradient(rgba(255, 106, 0, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 106, 0, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Vignette */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    margin: 30px 0 35px;
+  }
+
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 4px;
+    display: inline-block;
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    margin-bottom: 15px;
+  }
+
+  h1 {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(2.5rem, 8vw, 4rem);
+    color: #fff;
+    letter-spacing: 3px;
+    line-height: 1;
+    text-shadow: 4px 4px 0 var(--accent);
+  }
+
+  h1 .or {
+    color: var(--accent);
+    display: inline-block;
+    padding: 0 8px;
+  }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 6px;
+    margin-top: 12px;
+    font-size: 0.85rem;
+  }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+
+  .score-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 14px 18px;
+    position: relative;
+  }
+
+  .score-item::before,
+  .score-item::after {
+    content: '';
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--accent);
+  }
+
+  .score-item::before {
+    top: -1px; left: -1px;
+    border-right: none;
+    border-bottom: none;
+  }
+
+  .score-item::after {
+    bottom: -1px; right: -1px;
+    border-left: none;
+    border-top: none;
+  }
+
+  .score-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    margin-bottom: 4px;
+  }
+
+  .score-value {
+    font-family: 'Black Ops One', cursive;
+    font-size: 2rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  /* SCREENS */
+  .screen { text-align: center; }
+  .hidden { display: none !important; }
+
+  /* CARDS (gun, result, gameover) share this base */
+  .card {
+    background: var(--bg-card);
+    border: 2px solid var(--border);
+    padding: 45px 25px;
+    margin-bottom: 25px;
+    position: relative;
+  }
+
+  /* Corner brackets on cards */
+  .card::before,
+  .card::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+  }
+
+  .card::before {
+    top: 8px; left: 8px;
+    border-top: 2px solid var(--accent);
+    border-left: 2px solid var(--accent);
+  }
+
+  .card::after {
+    bottom: 8px; right: 8px;
+    border-bottom: 2px solid var(--accent);
+    border-right: 2px solid var(--accent);
+  }
+
+  .card-label {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 4px;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+  }
+
+  .gun-name {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(2rem, 7vw, 3rem);
+    color: #fff;
+    letter-spacing: 2px;
+    line-height: 1.1;
+    word-break: break-word;
+    animation: gunReveal 0.4s ease-out;
+  }
+
+  @keyframes gunReveal {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* BUTTONS */
+  .button-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .btn {
+    font-family: 'Black Ops One', cursive;
+    font-size: 1.2rem;
+    padding: 22px 10px;
+    border: 2px solid;
+    background: transparent;
+    cursor: pointer;
+    letter-spacing: 3px;
+    transition: all 0.15s ease-out;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: currentColor;
+    opacity: 0.15;
+    transition: left 0.25s ease-out;
+  }
+
+  .btn:hover::before { left: 0; }
+  .btn:active { transform: translateY(2px); }
+
+  .btn-real {
+    color: var(--success);
+    border-color: var(--success);
+  }
+
+  .btn-fake {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+
+  .btn-primary {
+    font-family: 'Black Ops One', cursive;
+    width: 100%;
+    padding: 22px;
+    font-size: 1.3rem;
+    background: var(--accent);
+    color: #000;
+    border: 2px solid var(--accent);
+    cursor: pointer;
+    letter-spacing: 4px;
+    transition: all 0.15s ease-out;
+  }
+
+  .btn-primary:hover {
+    background: #000;
+    color: var(--accent);
+  }
+
+  .btn-primary:active { transform: translateY(2px); }
+
+  /* START SCREEN */
+  .instructions {
+    color: #ccc;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 30px;
+    padding: 0 10px;
+  }
+
+  .instructions strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* RESULT */
+  .card.correct { border-color: var(--success); }
+  .card.correct::before, .card.correct::after { border-color: var(--success); }
+
+  .card.wrong { border-color: var(--danger); }
+  .card.wrong::before, .card.wrong::after { border-color: var(--danger); }
+
+  .result-verdict {
+    font-family: 'Black Ops One', cursive;
+    font-size: 2.5rem;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+    line-height: 1;
+  }
+
+  .card.correct .result-verdict { color: var(--success); }
+  .card.wrong .result-verdict { color: var(--danger); }
+
+  .result-detail {
+    font-family: 'Rajdhani', sans-serif;
+    color: #ddd;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+  }
+
+  .result-detail .gun-ref {
+    font-family: 'Black Ops One', cursive;
+    color: var(--accent);
+    font-size: 1.3rem;
+    display: block;
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+
+  .result-detail .verdict-line {
+    display: block;
+    margin-bottom: 6px;
+    color: #fff;
+    font-weight: 600;
+    font-size: 1.1rem;
+  }
+
+  .result-detail .source-line {
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+  }
+
+  /* GAME OVER */
+  .final-streak {
+    font-family: 'Black Ops One', cursive;
+    font-size: 5rem;
+    color: var(--accent);
+    margin: 10px 0;
+    line-height: 1;
+  }
+
+  .final-label {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 4px;
+    font-size: 0.85rem;
+  }
+
+  .new-best {
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 3px;
+    margin-top: 15px;
+    font-size: 0.95rem;
+    animation: flicker 1.5s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* NAV */
+  .nav {
+    margin-top: 50px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--border);
+    text-align: center;
+  }
+
+  .nav a {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 2px;
+    font-size: 0.85rem;
+    transition: color 0.15s;
+  }
+
+  .nav a:hover { color: var(--accent); }
+
+  /* Disable during feedback */
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="tag">CLASSIFIED // TRAINING OP</div>
+      <h1>GUN <span class="or">OR</span> NOT</h1>
+      <div class="subtitle">CALL OF DUTY EDITION</div>
+    </header>
+
+    <div class="scoreboard">
+      <div class="score-item">
+        <div class="score-label">CURRENT STREAK</div>
+        <div class="score-value" id="currentStreak">0</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">BEST STREAK</div>
+        <div class="score-value" id="bestStreak">0</div>
+      </div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="screen">
+      <div class="card">
+        <div class="card-label">// MISSION BRIEFING</div>
+        <p class="instructions">
+          A weapon designation appears. You decide: <strong>REAL</strong> Call of Duty gun, or <strong>FAKE</strong> name I made up.
+          <br><br>
+          One wrong answer ends your streak.
+          <br>
+          Good luck, soldier.
+        </p>
+      </div>
+      <button class="btn-primary" onclick="startGame()">DEPLOY</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="gameScreen" class="screen hidden">
+      <div class="card">
+        <div class="card-label">// WEAPON ID</div>
+        <div class="gun-name" id="gunName">—</div>
+      </div>
+      <div class="button-row">
+        <button class="btn btn-real" id="realBtn" onclick="answer(true)">✓ REAL</button>
+        <button class="btn btn-fake" id="fakeBtn" onclick="answer(false)">✗ FAKE</button>
+      </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div id="resultScreen" class="screen hidden">
+      <div class="card" id="resultCard">
+        <div class="card-label" id="resultLabel">// RESULT</div>
+        <div class="result-verdict" id="resultVerdict">—</div>
+        <div class="result-detail" id="resultDetail"></div>
+      </div>
+      <button class="btn-primary" id="continueBtn" onclick="nextRound()">NEXT TARGET →</button>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="gameOverScreen" class="screen hidden">
+      <div class="card wrong">
+        <div class="card-label">// OPERATION FAILED</div>
+        <div class="final-label">FINAL STREAK</div>
+        <div class="final-streak" id="finalStreak">0</div>
+        <div class="new-best hidden" id="newBestMsg">★ NEW PERSONAL BEST ★</div>
+      </div>
+      <button class="btn-primary" onclick="restart()">REDEPLOY</button>
+    </div>
+
+    <nav class="nav">
+      <a href="../scratch/index.html">← BACK TO BASE</a>
+    </nav>
+
+  </div>
+
+<script>
+  // ─── GAME DATA ──────────────────────────────────────────────
+  const guns = [
+    // REAL GUNS
+    { name: "M4A1",          real: true, type: "Assault Rifle", game: "Multiple CoD games" },
+    { name: "AK-47",         real: true, type: "Assault Rifle", game: "Multiple CoD games" },
+    { name: "Kilo 141",      real: true, type: "Assault Rifle", game: "Modern Warfare (2019)" },
+    { name: "Grau 5.56",     real: true, type: "Assault Rifle", game: "Modern Warfare (2019)" },
+    { name: "RAM-7",         real: true, type: "Assault Rifle", game: "Modern Warfare (2019)" },
+    { name: "Oden",          real: true, type: "Assault Rifle", game: "Modern Warfare (2019)" },
+    { name: "AN-94",         real: true, type: "Assault Rifle", game: "Black Ops 2 & Modern Warfare (2019)" },
+    { name: "ACR",           real: true, type: "Assault Rifle", game: "Modern Warfare 2 (2009)" },
+    { name: "XM4",           real: true, type: "Assault Rifle", game: "Black Ops Cold War" },
+    { name: "Krig 6",        real: true, type: "Assault Rifle", game: "Black Ops Cold War" },
+    { name: "FFAR 1",        real: true, type: "Assault Rifle", game: "Black Ops Cold War" },
+    { name: "STG44",         real: true, type: "Assault Rifle", game: "Vanguard" },
+    { name: "Kar98k",        real: true, type: "Marksman Rifle", game: "Modern Warfare (2019) & MW3" },
+    { name: "HDR",           real: true, type: "Sniper Rifle",   game: "Modern Warfare (2019)" },
+    { name: "AX-50",         real: true, type: "Sniper Rifle",   game: "Modern Warfare (2019)" },
+    { name: "Intervention",  real: true, type: "Sniper Rifle",   game: "Modern Warfare 2 (2009)" },
+    { name: "MP5",           real: true, type: "SMG",            game: "Multiple CoD games" },
+    { name: "MP7",           real: true, type: "SMG",            game: "Modern Warfare (2019)" },
+    { name: "PP19 Bizon",    real: true, type: "SMG",            game: "Modern Warfare (2019)" },
+    { name: "Fennec",        real: true, type: "SMG",            game: "Modern Warfare (2019)" },
+    { name: "MAC-10",        real: true, type: "SMG",            game: "Black Ops Cold War" },
+    { name: "Bruen Mk9",     real: true, type: "LMG",            game: "Modern Warfare (2019)" },
+    { name: "Stoner 63",     real: true, type: "LMG",            game: "Black Ops Cold War" },
+    { name: "Gallo SA12",    real: true, type: "Shotgun",        game: "Black Ops Cold War" },
+    { name: "Diamatti",      real: true, type: "Pistol",         game: "Black Ops Cold War" },
+
+    // FAKE GUNS
+    { name: "ZX-77 Viper",       real: false },
+    { name: "Blitz K9",          real: false },
+    { name: "Ranger R9",         real: false },
+    { name: "Phantom SR-12",     real: false },
+    { name: "Blackjack .45",     real: false },
+    { name: "Vulcan AR",         real: false },
+    { name: "Nighthawk 9",       real: false },
+    { name: "Spectre K7",        real: false },
+    { name: "Coldfire 9mm",      real: false },
+    { name: "Wolverine LMG",     real: false },
+    { name: "M19 Patriot",       real: false },
+    { name: "FGR-45",            real: false },
+    { name: "Raven-7",           real: false },
+    { name: "Mercer SMR",        real: false },
+    { name: "Venom-X",           real: false },
+    { name: "QZ-19",             real: false },
+    { name: "Raptor 7.62",       real: false },
+    { name: "Hornet 5.7",        real: false },
+    { name: "MK-8 Barricade",    real: false },
+    { name: "Rogue-12",          real: false },
+    { name: "Ironclad 50",       real: false },
+    { name: "Boreal .308",       real: false },
+    { name: "Centurion AR",      real: false },
+    { name: "BR-22 Recluse",     real: false },
+    { name: "Stormbreaker 9mm",  real: false }
+  ];
+
+  // ─── STATE ──────────────────────────────────────────────────
+  let currentStreak = 0;
+  let bestStreak = 0;
+  let currentGun = null;
+  let lastGunName = null;
+  let alive = true;
+
+  // ─── SCREEN HELPERS ─────────────────────────────────────────
+  function show(id) {
+    ['startScreen','gameScreen','resultScreen','gameOverScreen'].forEach(s => {
+      document.getElementById(s).classList.add('hidden');
+    });
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  function updateScoreboard() {
+    document.getElementById('currentStreak').textContent = currentStreak;
+    document.getElementById('bestStreak').textContent = bestStreak;
+  }
+
+  // ─── PICK A GUN (avoid repeating last one) ──────────────────
+  function pickGun() {
+    let g;
+    do {
+      g = guns[Math.floor(Math.random() * guns.length)];
+    } while (g.name === lastGunName && guns.length > 1);
+    lastGunName = g.name;
+    return g;
+  }
+
+  // ─── GAME FLOW ──────────────────────────────────────────────
+  function startGame() {
+    currentStreak = 0;
+    alive = true;
+    updateScoreboard();
+    nextRound();
+  }
+
+  function nextRound() {
+    currentGun = pickGun();
+    document.getElementById('gunName').textContent = currentGun.name;
+    document.getElementById('realBtn').disabled = false;
+    document.getElementById('fakeBtn').disabled = false;
+    show('gameScreen');
+  }
+
+  function answer(guessedReal) {
+    // prevent double-click
+    document.getElementById('realBtn').disabled = true;
+    document.getElementById('fakeBtn').disabled = true;
+
+    const isCorrect = (guessedReal === currentGun.real);
+
+    const resultCard    = document.getElementById('resultCard');
+    const resultVerdict = document.getElementById('resultVerdict');
+    const resultDetail  = document.getElementById('resultDetail');
+    const continueBtn   = document.getElementById('continueBtn');
+
+    // Build detail text
+    let detailHTML = `<span class="gun-ref">${currentGun.name}</span>`;
+    if (currentGun.real) {
+      detailHTML += `<span class="verdict-line">REAL WEAPON — CONFIRMED</span>`;
+      detailHTML += `<span class="source-line">${currentGun.type.toUpperCase()} // ${currentGun.game.toUpperCase()}</span>`;
+    } else {
+      detailHTML += `<span class="verdict-line">FAKE — NOT AN IN-GAME WEAPON</span>`;
+      detailHTML += `<span class="source-line">FABRICATED DESIGNATION</span>`;
+    }
+    resultDetail.innerHTML = detailHTML;
+
+    if (isCorrect) {
+      currentStreak++;
+      if (currentStreak > bestStreak) bestStreak = currentStreak;
+      resultCard.className = 'card correct';
+      resultVerdict.textContent = '✓ CORRECT';
+      continueBtn.textContent = 'NEXT TARGET →';
+      continueBtn.onclick = nextRound;
+    } else {
+      resultCard.className = 'card wrong';
+      resultVerdict.textContent = '✗ WRONG';
+      continueBtn.textContent = 'SEE RESULTS →';
+      continueBtn.onclick = gameOver;
+      alive = false;
+    }
+
+    updateScoreboard();
+    show('resultScreen');
+  }
+
+  function gameOver() {
+    document.getElementById('finalStreak').textContent = currentStreak;
+    const newBestMsg = document.getElementById('newBestMsg');
+    if (currentStreak > 0 && currentStreak === bestStreak) {
+      newBestMsg.classList.remove('hidden');
+    } else {
+      newBestMsg.classList.add('hidden');
+    }
+    show('gameOverScreen');
+  }
+
+  function restart() {
+    startGame();
+  }
+</script>
+</body>
+</html>
